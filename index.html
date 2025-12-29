@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Esquiva los Bloques</title>
+    <style>
+        body { margin: 0; background: #222; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; color: white; font-family: sans-serif; overflow: hidden; }
+        canvas { border: 4px solid #fff; background: #000; max-width: 100%; }
+        h1 { margin: 10px; }
+    </style>
+</head>
+<body>
+
+    <h1>Puntos: <span id="score">0</span></h1>
+    <canvas id="gameCanvas" width="400" height="500"></canvas>
+    <p>Usa las flechas ← → o toca los lados para moverte</p>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreElement = document.getElementById("score");
+
+        let score = 0;
+        let gameActive = true;
+
+        // Jugador
+        const player = { x: 175, y: 440, size: 30, color: "#00ffcc", speed: 7 };
+
+        // Enemigos
+        const enemies = [];
+        const enemySize = 30;
+        let enemySpeed = 3;
+
+        // Control de teclado
+        let keys = {};
+        document.addEventListener("keydown", (e) => keys[e.code] = true);
+        document.addEventListener("keyup", (e) => keys[e.code] = false);
+
+        // Control táctil para móviles
+        canvas.addEventListener("touchstart", (e) => {
+            const touchX = e.touches[0].clientX;
+            if (touchX < window.innerWidth / 2) keys["ArrowLeft"] = true;
+            else keys["ArrowRight"] = true;
+        });
+        canvas.addEventListener("touchend", () => {
+            keys["ArrowLeft"] = false;
+            keys["ArrowRight"] = false;
+        });
+
+        function spawnEnemy() {
+            const x = Math.random() * (canvas.width - enemySize);
+            enemies.push({ x: x, y: -enemySize });
+        }
+
+        function update() {
+            if (!gameActive) return;
+
+            // Mover jugador
+            if (keys["ArrowLeft"] && player.x > 0) player.x -= player.speed;
+            if (keys["ArrowRight"] && player.x < canvas.width - player.size) player.x += player.speed;
+
+            // Mover enemigos
+            for (let i = 0; i < enemies.length; i++) {
+                let e = enemies[i];
+                e.y += enemySpeed;
+
+                // Colisión
+                if (player.x < e.x + enemySize && player.x + player.size > e.x &&
+                    player.y < e.y + enemySize && player.y + player.size > e.y) {
+                    gameActive = false;
+                    alert("¡Game Over! Puntos: " + score);
+                    location.reload();
+                }
+
+                // Salir de pantalla
+                if (e.y > canvas.height) {
+                    enemies.splice(i, 1);
+                    score++;
+                    scoreElement.innerText = score;
+                    if (score % 10 === 0) enemySpeed += 0.2; // Dificultad
+                    i--;
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Dibujar jugador
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+
+            // Dibujar enemigos
+            ctx.fillStyle = "#ff4444";
+            enemies.forEach(e => {
+                ctx.fillRect(e.x, e.y, enemySize, enemySize);
+            });
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        setInterval(spawnEnemy, 1000); // Aparece un enemigo cada segundo
+        gameLoop();
+    </script>
+</body>
+</html>
